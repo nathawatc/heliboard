@@ -31,6 +31,7 @@ data class KeyboardId(
     val numberRowInSymbols: Boolean,
     val languageSwitchKeyEnabled: Boolean,
     val emojiKeyEnabled: Boolean,
+    val dpadKeyEnabled: Boolean,
     val customActionLabel: String?,
     val hasShortcutKey: Boolean,
     val isSplitLayout: Boolean,
@@ -50,14 +51,15 @@ data class KeyboardId(
         params.editorInfo.imeOptions,
         InputTypeUtils.getImeOptionsActionIdFromEditorInfo(params.editorInfo),
         params.deviceLocked,
-        params.numberRowEnabled,
-        params.numberRowInSymbols,
-        params.languageSwitchKeyEnabled,
-        params.emojiKeyEnabled,
+        params.settingsValues?.mShowsNumberRow ?: false,
+        params.settingsValues?.mShowsNumberRowInSymbols ?: false,
+        params.settingsValues?.isLanguageSwitchKeyEnabled ?: false,
+        params.settingsValues?.mShowsEmojiKey ?: false,
+        params.settingsValues?.mShowsDpadKey ?: false,
         params.editorInfo.actionLabel?.toString(),
-        params.voiceInputKeyEnabled,
-        params.isSplitLayoutEnabled,
-        params.oneHandedModeEnabled,
+        params.settingsValues?.mShowsVoiceInputKey ?: false,
+        params.settingsValues?.mIsSplitKeyboardEnabled ?: false,
+        params.settingsValues?.mOneHandedModeEnabled ?: false,
         params.internalAction,
         params.emojiSearchAvailable,
     ) {
@@ -124,6 +126,7 @@ enum class KeyboardElement(val descriptionResId: Int) {
     val isAlphabetShifted get() = isAlphabet && this != ALPHABET
     val isAlphabetShiftedManually get() = this == ALPHABET_MANUAL_SHIFTED || this == ALPHABET_SHIFT_LOCKED
     val isNumberLayout get() = this in NUMPAD..PHONE_SYMBOLS
+    val takesFunctionalKeys get() = this <= DPAD
     val isEmojiLayout get() = this in EMOJI_RECENTS..EMOJI_EMOTICONS
     val isBottomRow get() = this == EMOJI_BOTTOM_ROW || this == CLIPBOARD_BOTTOM_ROW
     val capsMode get() = when (this) {
@@ -134,4 +137,4 @@ enum class KeyboardElement(val descriptionResId: Int) {
     }
 }
 
-enum class KeyboardMode { TEXT, URL, EMAIL, IM, PHONE, NUMBER, DATE, TIME, DATETIME, NUMPAD }
+enum class KeyboardMode { TEXT, URL, EMAIL, IM, PHONE, NUMBER, DATE, TIME, DATETIME }

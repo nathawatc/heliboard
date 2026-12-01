@@ -36,13 +36,9 @@ class KeyboardState(private val switchActions: SwitchActions) {
         fun setEmojiKeyboard()
         fun setClipboardKeyboard()
         fun setNumpadKeyboard()
+        fun setDpadKeyboard()
         fun setSymbolsKeyboard()
         fun setSymbolsShiftedKeyboard()
-        fun toggleLayout(layout: Utility, autoCapsFlags: Int, recapitalizeMode: RecapitalizeMode?)
-        fun onLongPressAlphaSymbolForNumpad()
-
-        /** Request to call back [KeyboardState.onUpdateShiftState]. */
-        fun requestUpdatingShiftState(autoCapsFlags: Int, recapitalizeMode: RecapitalizeMode?)
 
         fun startDoubleTapShiftKeyTimer()
         fun popDoubleTapShiftKeyTimer(): Boolean
@@ -108,7 +104,7 @@ class KeyboardState(private val switchActions: SwitchActions) {
         } else {
             // Reset keyboard to alphabet mode.
             loadLayout(Alphabet(ShiftMode.UNSHIFT, autoCapsFlags, recapitalizeMode))
-            switchActions.requestUpdatingShiftState(autoCapsFlags, recapitalizeMode)
+            onUpdateShiftState(autoCapsFlags, recapitalizeMode)
         }
         switchActions.setOneHandedModeEnabled(onHandedModeEnabled)
         switchActions.setFloatingKeyboardEnabled(Settings.getValues().mIsFloatingKeyboard)
@@ -159,7 +155,7 @@ class KeyboardState(private val switchActions: SwitchActions) {
         setLayout(layout)
     }
 
-    private fun setLayout(layout: LayoutDirective) {
+    fun setLayout(layout: LayoutDirective) {
         prevLayouts.push(mode)
         loadLayout(layout)
     }
@@ -175,12 +171,14 @@ class KeyboardState(private val switchActions: SwitchActions) {
             Utility.EMOJI -> switchActions.setEmojiKeyboard()
             Utility.CLIPBOARD -> switchActions.setClipboardKeyboard()
             Utility.NUMPAD -> switchActions.setNumpadKeyboard()
+            Utility.DPAD -> switchActions.setDpadKeyboard()
         }
         mode = layout.mode()
+        if (layout is Alphabet) shiftMode = layout.shiftMode
         recapitalizeMode = null
         isInSpaceToAlpha = false
         if (layout is Alphabet && layout.shiftMode == ShiftMode.AUTOMATIC) {
-            switchActions.requestUpdatingShiftState(layout.autoCapsFlags, layout.recapitalizeMode)
+            onUpdateShiftState(layout.autoCapsFlags, layout.recapitalizeMode)
         }
     }
 
@@ -222,7 +220,7 @@ class KeyboardState(private val switchActions: SwitchActions) {
             KeyCode.SHIFT -> onPressShift()
             KeyCode.CAPS_LOCK -> {} // Nothing to do here. See onReleaseKey.
             KeyCode.SYMBOL_ALPHA -> onPressAlphaSymbol(autoCapsFlags, recapitalizeMode)
-            KeyCode.SYMBOL, KeyCode.ALPHA, KeyCode.NUMPAD -> {} // don't start sliding, causes issues with fully customizable layouts (also does not allow chording, but can be fixed later)
+            KeyCode.ALPHA, KeyCode.SYMBOL, KeyCode.NUMPAD, KeyCode.DPAD -> {} // don't start sliding, causes issues with fully customizable layouts (also does not allow chording, but can be fixed later)
             else -> {
                 shiftKeyState = shiftKeyState.chordIfPressing()
                 symbolKeyState = symbolKeyState.chordIfPressing()
@@ -271,6 +269,7 @@ class KeyboardState(private val switchActions: SwitchActions) {
             KeyCode.SYMBOL       -> if (withSliding) slideInto(Utility.SYMBOLS)
             KeyCode.ALPHA        -> if (withSliding) slideInto(Alphabet(shiftMode, autoCapsFlags, recapitalizeMode))
             KeyCode.NUMPAD       -> if (withSliding) slideInto(Utility.NUMPAD)
+            KeyCode.DPAD         -> if (withSliding) slideInto(Utility.DPAD)
         }
     }
 
@@ -414,7 +413,7 @@ class KeyboardState(private val switchActions: SwitchActions) {
                     ShiftMode.LOCKED -> {}
                 }
                 // Automatic shift state may have been changed depending on what characters were input.
-                switchActions.requestUpdatingShiftState(autoCapsFlags, recapitalizeMode)
+                onUpdateShiftState(autoCapsFlags, recapitalizeMode)
                 return
             }
             if (withSliding) {
@@ -476,6 +475,7 @@ class KeyboardState(private val switchActions: SwitchActions) {
                 toggleLayout(Utility.CLIPBOARD, autoCapsFlags, recapitalizeMode)
             }
             KeyCode.NUMPAD -> toggleLayout(Utility.NUMPAD, autoCapsFlags, recapitalizeMode)
+            KeyCode.DPAD -> toggleLayout(Utility.DPAD, autoCapsFlags, recapitalizeMode)
             KeyCode.SYMBOL -> toggleLayout(Utility.SYMBOLS, autoCapsFlags, recapitalizeMode)
             KeyCode.TOGGLE_ONE_HANDED_MODE -> switchActions.setOneHandedModeEnabled(!Settings.getValues().mOneHandedModeEnabled)
             KeyCode.SWITCH_ONE_HANDED_MODE -> switchActions.switchOneHandedMode()
@@ -504,6 +504,7 @@ class KeyboardState(private val switchActions: SwitchActions) {
         EMOJI,
         CLIPBOARD,
         NUMPAD,
+        DPAD,
     ;
         fun directive(shiftMode: ShiftMode, autoCapsFlags: Int, recapitalizeMode: RecapitalizeMode?): LayoutDirective {
             return when (this) {
@@ -513,6 +514,7 @@ class KeyboardState(private val switchActions: SwitchActions) {
                 EMOJI -> Utility.EMOJI
                 CLIPBOARD -> Utility.CLIPBOARD
                 NUMPAD -> Utility.NUMPAD
+                DPAD -> Utility.DPAD
             }
         }
     }
